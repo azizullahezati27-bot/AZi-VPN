@@ -17,13 +17,17 @@ if ! grep -qi "Ubuntu" /etc/os-release || ! grep -q '24.04' /etc/os-release; the
 fi
 
 read -r -p "Server public IPv4 address: " SERVER_IPV4
-if [[ ! "${SERVER_IPV4}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+if ! python3 -c 'import ipaddress,sys; ipaddress.IPv4Address(sys.argv[1])' "$SERVER_IPV4" 2>/dev/null; then
   echo "Enter a valid public IPv4 address." >&2
   exit 1
 fi
 
 read -r -p "Client label [android-1]: " CLIENT_LABEL
 CLIENT_LABEL="${CLIENT_LABEL:-android-1}"
+if [[ ! "${CLIENT_LABEL}" =~ ^[A-Za-z0-9_-]{1,32}$ ]]; then
+  echo "Use 1-32 letters, numbers, underscores, or hyphens for the client label." >&2
+  exit 1
+fi
 
 apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y wireguard wireguard-tools iptables
