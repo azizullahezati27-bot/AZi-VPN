@@ -8,7 +8,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wireguard.android.backend.GoBackend
@@ -37,18 +37,19 @@ import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
     private val executor = Executors.newSingleThreadExecutor()
-    private lateinit var backend: GoBackend
+    private var backend: GoBackend? = null
     private var tunnelConfig: Config? = null
     private var isConnected by mutableStateOf(false)
-    private var status by mutableStateOf("Import a WireGuard configuration to begin")
-    private var profileName by mutableStateOf("No profile imported")
+    private var status by mutableStateOf("No VPN profile loaded. Import a WireGuard .conf file.")
+    private var profileName by mutableStateOf("No profile selected")
+    private var backendReady by mutableStateOf(false)
 
     private val tunnel = object : Tunnel {
         override fun getName(): String = "azi-vpn"
         override fun onStateChange(newState: Tunnel.State) {
             runOnUiThread {
                 isConnected = newState == Tunnel.State.UP
-                status = if (isConnected) "Protected by WireGuard" else "Disconnected"
+                status = if (isConnected) "Tunnel is active. Check your server endpoint and traffic." else "VPN is disconnected."
             }
         }
     }
@@ -57,29 +58,31 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) connectTunnel()
-        else status = "VPN permission was not granted"
+        else status = "Android VPN permission was denied."
     }
 
     private val profilePicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            status = "Reading configuration…"
+            status = "Reading WireGuard profile…"
             executor.execute {
                 try {
-                    contentResolver.openInputStream(uri).use { input ->
-                        requireNotNull(input) { "Unable to open selected file" }
-                        val parsed = Config.parse(input)
-                        runOnUiThread {
-                            tunnelConfig = parsed
-                            profileName = uri.lastPathSegment?.substringAfterLast('/') ?: "WireGuard profile"
-                            status = "Configuration imported. Ready to connect."
-                        }
+                    val parsed = contentResolver.openInputStream(uri).use { input ->
+                        requireNotNull(input) { "Could not open the selected file." }
+                        Config.parse(input)
+                    }
+                    runOnUiThread {
+                        tunnelConfig = parsed
+                        profileName = uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
+                            ?: "WireGuard profile"
+                        status = "Profile imported. You can now request a VPN connection."
                     }
                 } catch (error: Exception) {
                     runOnUiThread {
                         tunnelConfig = null
-                        status = "Import failed: ${error.message ?: "Invalid configuration"}"
+                        profileName = "No profile selected"
+                        status = "Import failed: ${error.message ?: "The file is not a valid WireGuard configuration."}"
                     }
                 }
             }
@@ -88,18 +91,32 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        backend = GoBackend(this)
+        try {
+            backend = GoBackend(this)
+            backendReady = true
+        } catch (error: Exception) {
+            status = "VPN engine could not start: ${error.message ?: "Unknown initialization error"}"
+        }
+
         setContent {
             MaterialTheme {
                 AZiVpnScreen(
                     connected = isConnected,
                     status = status,
                     profileName = profileName,
-                    canConnect = tunnelConfig != null,
+                    canConnect = tunnelConfig != null && backendReady,
                     onImport = { profilePicker.launch(arrayOf("*/*")) },
                     onConnect = {
-                        val intent = VpnService.prepare(this)
-                        if (intent == null) connectTunnel() else vpnPermission.launch(intent)
+                        if (tunnelConfig == null) {
+                            status = "Import a valid WireGuard .conf file first."
+                        } else {
+                            try {
+                                val intent = VpnService.prepare(this)
+                                if (intent == null) connectTunnel() else vpnPermission.launch(intent)
+                            } catch (error: Exception) {
+                                status = "Could not request Android VPN permission: ${error.message ?: "Unknown error"}"
+                            }
+                        }
                     },
                     onDisconnect = { disconnectTunnel() }
                 )
@@ -109,29 +126,34 @@ class MainActivity : ComponentActivity() {
 
     private fun connectTunnel() {
         val config = tunnelConfig ?: run {
-            status = "Import a WireGuard profile first"
+            status = "Import a WireGuard profile first."
             return
         }
-        status = "Connecting…"
+        val vpnBackend = backend ?: run {
+            status = "VPN engine is not ready. Restart the app and try again."
+            return
+        }
+        status = "Connecting to the endpoint in your profile…"
         executor.execute {
             try {
-                backend.setState(tunnel, Tunnel.State.UP, config)
+                vpnBackend.setState(tunnel, Tunnel.State.UP, config)
             } catch (error: Exception) {
                 runOnUiThread {
                     isConnected = false
-                    status = "Connection failed: ${error.message ?: "Unknown error"}"
+                    status = "Connection failed: ${error.message ?: "Check the profile and server availability."}"
                 }
             }
         }
     }
 
     private fun disconnectTunnel() {
+        val vpnBackend = backend ?: return
         status = "Disconnecting…"
         executor.execute {
             try {
-                backend.setState(tunnel, Tunnel.State.DOWN, null)
+                vpnBackend.setState(tunnel, Tunnel.State.DOWN, null)
             } catch (error: Exception) {
-                runOnUiThread { status = "Disconnect error: ${error.message ?: "Unknown error"}" }
+                runOnUiThread { status = "Disconnect failed: ${error.message ?: "Unknown error"}" }
             }
         }
     }
@@ -160,20 +182,21 @@ private fun AZiVpnScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text("AZi VPN", color = silver, fontSize = 34.sp)
+            Text("AZi VPN", color = silver, fontSize = 34.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
-            Text("Private connection. Clear control.", color = Color(0xFF9EACBC))
-            Spacer(Modifier.height(42.dp))
+            Text("Secure connection control", color = Color(0xFF9EACBC))
+            Spacer(Modifier.height(38.dp))
             Text(
                 if (connected) "CONNECTED" else "NOT CONNECTED",
                 color = if (connected) Color(0xFF70D6A0) else silver,
-                fontSize = 15.sp
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
             )
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             Text(profileName, color = silver, fontSize = 16.sp)
             Spacer(Modifier.height(12.dp))
-            Text(status, color = Color(0xFFB6C1CE), fontSize = 13.sp)
-            Spacer(Modifier.height(32.dp))
+            Text(status, color = Color(0xFFB6C1CE), fontSize = 14.sp)
+            Spacer(Modifier.height(28.dp))
             Button(
                 onClick = if (connected) onDisconnect else onConnect,
                 enabled = connected || canConnect,
@@ -184,7 +207,7 @@ private fun AZiVpnScreen(
                     contentColor = navy
                 )
             ) {
-                Text(if (connected) "Disconnect" else "Connect", fontSize = 17.sp)
+                Text(if (connected) "Disconnect VPN" else "Connect VPN", fontSize = 17.sp)
             }
             Spacer(Modifier.height(14.dp))
             OutlinedButton(
@@ -194,10 +217,13 @@ private fun AZiVpnScreen(
             ) {
                 Text("Import WireGuard profile (.conf)", color = silver)
             }
-            Spacer(Modifier.height(28.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                Text("WireGuard • Android", color = Color(0xFF8795A6), fontSize = 12.sp)
-            }
+            Spacer(Modifier.height(24.dp))
+            Text(
+                "A real connection requires a valid WireGuard profile and an active VPN server. Selecting a region alone does not create a tunnel.",
+                color = Color(0xFF8795A6),
+                fontSize = 12.sp,
+                lineHeight = 18.sp
+            )
         }
     }
 }
