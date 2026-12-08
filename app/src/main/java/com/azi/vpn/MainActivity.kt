@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.sp
 import com.wireguard.android.backend.GoBackend
 import com.wireguard.android.backend.Tunnel
 import com.wireguard.config.Config
+import java.io.ByteArrayInputStream
+import java.nio.charset.StandardCharsets
 import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
@@ -68,9 +70,20 @@ class MainActivity : ComponentActivity() {
             status = "Reading WireGuard profile…"
             executor.execute {
                 try {
-                    val parsed = contentResolver.openInputStream(uri).use { input ->
-                        requireNotNull(input) { "Could not open the selected file." }
-                        Config.parse(input)
+                    val bytes = contentResolver.openInputStream(uri).use { input ->
+                        requireNotNull(input) { "Android could not open this file." }
+                        input.readBytes()
+                    }
+                    require(bytes.isNotEmpty()) { "The selected file is empty." }
+                    val text = String(bytes, StandardCharsets.UTF_8)
+                        .removePrefix("\uFEFF")
+                        .replace("\r\n", "\n")
+                        .replace("\r", "\n")
+                    require(text.contains("[Interface]", ignoreCase = true)) {
+                        "This file has no [Interface] section. Choose a WireGuard .conf profile, not a ZIP or QR image."
+                    }
+                    val parsed = ByteArrayInputStream(text.toByteArray(StandardCharsets.UTF_8)).use {
+                        Config.parse(it)
                     }
                     runOnUiThread {
                         tunnelConfig = parsed
@@ -82,7 +95,8 @@ class MainActivity : ComponentActivity() {
                     runOnUiThread {
                         tunnelConfig = null
                         profileName = "No profile selected"
-                        status = "Import failed: ${error.message ?: "The file is not a valid WireGuard configuration."}"
+                        val detail = error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
+                        status = "Import failed: $detail"
                     }
                 }
             }
@@ -105,7 +119,7 @@ class MainActivity : ComponentActivity() {
                     status = status,
                     profileName = profileName,
                     canConnect = tunnelConfig != null && backendReady,
-                    onImport = { profilePicker.launch(arrayOf("*/*")) },
+                    onImport = { profilePicker.launch(arrayOf("text/plain", "application/octet-stream", "*/*")) },
                     onConnect = {
                         if (tunnelConfig == null) {
                             status = "Import a valid WireGuard .conf file first."
