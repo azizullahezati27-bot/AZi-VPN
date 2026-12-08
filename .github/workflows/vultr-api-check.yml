@@ -1,0 +1,32 @@
+name: Verify Vultr API access
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Vultr API key (read-only)
+        env:
+          VULTR_API_KEY: ${{ secrets.VULTR_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${VULTR_API_KEY:-}" ]; then
+            echo "VULTR_API_KEY secret is missing."
+            exit 1
+          fi
+          status="$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" \
+            --request GET \
+            --header "Authorization: Bearer ${VULTR_API_KEY}" \
+            "https://api.vultr.com/v2/instances")"
+          if [ "$status" = "200" ]; then
+            echo "Vultr API authentication successful. Read-only instance check completed."
+          else
+            echo "Vultr API check failed with HTTP status $status."
+            exit 1
+          fi
