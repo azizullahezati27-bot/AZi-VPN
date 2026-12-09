@@ -39,3 +39,11 @@ No live VPN server, production subscription service, or operational internet cap
 - `AZiSupabaseAuthClient.swift` provides email OTP request, code verification, and refresh-token exchange using URLSession.
 - Supply only the Supabase project URL and public publishable key from the app build configuration. Never embed a service-role key.
 - These source files are not yet wired into the SwiftUI screen or validated in an Xcode build. Keychain persistence is not a substitute for server-side authorization, TLS, or a production-ready device provisioning flow.
+
+## iOS email sign-in UI integration
+
+- The SwiftUI home screen now provides email OTP request and six-digit code verification.
+- Verified sessions are saved to Keychain; app launch attempts a refresh-token exchange and saves the rotated session.
+- Sign-out clears the local Keychain session.
+- Configure `AZI_SUPABASE_URL` and `AZI_SUPABASE_PUBLISHABLE_KEY` as app Info.plist build settings. Do not use a service-role key.
+- This UI source still needs to be included in a real Xcode app target and tested on an iOS device. No Xcode project or signed iOS build is present yet.
