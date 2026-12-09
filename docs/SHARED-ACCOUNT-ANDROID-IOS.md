@@ -66,3 +66,15 @@ All endpoints require authentication except registration, login, and public plan
 
 ## Explicit limitations
 A VPN tunnel does not create an internet connection. Users still need Wi-Fi or mobile data to reach an AZi gateway. Data, Unlimited, and Dedicated are product tiers, not three different internet networks. Availability and performance depend on contracted upstream capacity and gateway health.
+
+
+## Android backend configuration (implemented scaffold)
+
+The Android Gradle build reads these values from Gradle properties first, then environment variables:
+
+- `AZI_SUPABASE_URL`
+- `AZI_SUPABASE_PUBLISHABLE_KEY`
+
+For local development, add them to the developer's untracked `local.properties` file or provide them as CI environment variables. Do not commit `local.properties`, access tokens, service-role keys, or private gateway credentials. The mobile app must use only the project's publishable key and rely on Auth plus RLS for authorization.
+
+The Android `SupabaseClientConfig` guard reports whether the dedicated project configuration is present. It does not create an account or authenticate a user yet. Actual email sign-in, confirmation, password recovery, token storage, and shared entitlement requests remain the next implementation stage and require a dedicated AZi VPN Supabase project.
