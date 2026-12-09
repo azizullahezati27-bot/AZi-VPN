@@ -4,6 +4,15 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val aziSupabaseUrl = providers.gradleProperty("AZI_SUPABASE_URL")
+    .orElse(providers.environmentVariable("AZI_SUPABASE_URL"))
+    .getOrElse("")
+val aziSupabasePublishableKey = providers.gradleProperty("AZI_SUPABASE_PUBLISHABLE_KEY")
+    .orElse(providers.environmentVariable("AZI_SUPABASE_PUBLISHABLE_KEY"))
+    .getOrElse("")
+fun String.asBuildConfigString(): String =
+    "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
 android {
     namespace = "com.azi.vpn"
     compileSdk = 35
@@ -14,9 +23,14 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("String", "SUPABASE_URL", aziSupabaseUrl.asBuildConfigString())
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", aziSupabasePublishableKey.asBuildConfigString())
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
