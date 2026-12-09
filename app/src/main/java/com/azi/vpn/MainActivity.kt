@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -33,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.wireguard.android.backend.GoBackend
 import com.wireguard.android.backend.Tunnel
 import com.wireguard.config.Config
+import com.azi.vpn.ui.EmailAuthCard
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.Executors
@@ -192,14 +195,16 @@ private fun AZiVpnScreen(
     val silver = Color(0xFFD9E0E8)
     Surface(modifier = Modifier.fillMaxSize(), color = navy) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Text("AZi VPN", color = silver, fontSize = 34.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Text("Secure connection control", color = Color(0xFF9EACBC))
-            Spacer(Modifier.height(38.dp))
+            Spacer(Modifier.height(22.dp))
+            EmailAuthCard()
+            Spacer(Modifier.height(26.dp))
             Text(
                 if (connected) "CONNECTED" else "NOT CONNECTED",
                 color = if (connected) Color(0xFF70D6A0) else silver,
