@@ -19,8 +19,14 @@ Open this repository in Android Studio and allow Gradle sync. Then build the `ap
 ## Important
 This client does not include VPN servers. To connect, import a valid WireGuard configuration supplied by a VPN server that you operate or are authorized to use. Never commit private keys or tunnel configuration files to this public repository.
 
+## Cross-platform direction
+Android and iOS share one AZi account and a backend-controlled subscription entitlement. The Android client remains Kotlin + Jetpack Compose. The planned iOS client is native Swift + SwiftUI using Apple's Network Extension / Packet Tunnel APIs with an approved WireGuard implementation.
+
+See [the shared-account and iOS delivery specification](docs/SHARED-ACCOUNT-ANDROID-IOS.md) and [the product implementation plan](docs/AZI-VPN-PRODUCT-PLAN.md).
+
 ## Planned work
-1. Verify and test the Android build.
-2. Add secure account and subscription services.
-3. Add server provisioning, health checks, and a global server directory.
-4. Add privacy-preserving free-tier advertising and paid subscriptions.
+1. Verify and test the Android build and current WireGuard tunnel lifecycle.
+2. Build the shared authentication, plans, subscription, device, gateway, and usage APIs.
+3. Provision authorized WireGuard gateways and secure upstream internet capacity.
+4. Implement iOS Network Extension, signing, and physical-device tests.
+5. Complete billing, privacy, support, and legal checks before public release.
