@@ -124,7 +124,7 @@ fun EmailAuthCard() {
                                 runAuth(
                                     action = {
                                         val verified = SupabaseEmailAuth.verifyEmailCode(email, code)
-                                        session = verified
+                                        mainHandler.post { session = verified }
                                     },
                                     success = {
                                         signedInEmail = session?.email
