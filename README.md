@@ -35,3 +35,10 @@ See [the shared-account and iOS delivery specification](docs/SHARED-ACCOUNT-ANDR
 - `server/wireguard/`: standalone WireGuard gateway deployment configuration and setup notes.
 - `ios/`: isolated iOS Network Extension implementation requirements and delivery gates.
 - `.gitignore`: prevents local VPN secrets and generated peer configurations from being committed.
+
+## Backend foundation
+- [Backend schema and security model](backend/README.md)
+- [Shared Android/iOS API contract](backend/API-CONTRACT.md)
+- [PostgreSQL schema](backend/database/schema.sql)
+
+The backend schema is source code only and has not been applied to a live database. See the backend README before deployment.
