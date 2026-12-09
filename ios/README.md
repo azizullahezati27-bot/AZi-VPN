@@ -31,3 +31,11 @@ The Connect control is deliberately disabled. The Packet Tunnel provider returns
 The Swift source scaffold is committed, but an Xcode project, WireGuard engine integration, signing, and device tests are not complete. This is not yet a buildable or installable iOS app. The Android client and iOS client will use the same backend identity and entitlement API, but each platform must follow its own store billing and platform rules.
 
 No live VPN server, production subscription service, or operational internet capacity is provisioned.
+
+
+## iOS authentication/session source foundation
+
+- `AZiKeychainSessionStore.swift` stores the session in the iOS Keychain with `WhenUnlockedThisDeviceOnly` accessibility.
+- `AZiSupabaseAuthClient.swift` provides email OTP request, code verification, and refresh-token exchange using URLSession.
+- Supply only the Supabase project URL and public publishable key from the app build configuration. Never embed a service-role key.
+- These source files are not yet wired into the SwiftUI screen or validated in an Xcode build. Keychain persistence is not a substitute for server-side authorization, TLS, or a production-ready device provisioning flow.
