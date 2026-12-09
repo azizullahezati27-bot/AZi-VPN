@@ -9,6 +9,37 @@ struct AZiAuthSession: Codable {
         case accessToken = "access_token"
         case refreshToken = "refresh_token"
         case email
+        case user
+    }
+
+    enum UserKeys: String, CodingKey {
+        case email
+    }
+
+    init(accessToken: String, refreshToken: String, email: String) {
+        self.accessToken = accessToken
+        self.refreshToken = refreshToken
+        self.email = email
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        accessToken = try container.decode(String.self, forKey: .accessToken)
+        refreshToken = try container.decode(String.self, forKey: .refreshToken)
+        if let directEmail = try container.decodeIfPresent(String.self, forKey: .email) {
+            email = directEmail
+        } else if let user = try container.nestedContainer(keyedBy: UserKeys.self, forKey: .user) as KeyedDecodingContainer<UserKeys>? {
+            email = try user.decodeIfPresent(String.self, forKey: .email) ?? ""
+        } else {
+            email = ""
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(accessToken, forKey: .accessToken)
+        try container.encode(refreshToken, forKey: .refreshToken)
+        try container.encode(email, forKey: .email)
     }
 }
 
@@ -40,7 +71,7 @@ final class AZiSupabaseAuthClient {
     }
 
     func verifyEmailCode(email: String, code: String) async throws -> AZiAuthSession {
-        guard code.range(of: #"^\d{6}$"#, options: .regularExpression) != nil else {
+        guard code.range(of: #"^\\d{6}$"#, options: .regularExpression) != nil else {
             throw AZiAuthError.invalidCode
         }
         var request = makeRequest(path: "/auth/v1/verify")
