@@ -51,3 +51,10 @@ The SQL schema is committed as source code, but it has not been applied to a dat
 The Android app now contains a Supabase Auth email one-time-code client and a sign-in card. It calls the Supabase Auth `/auth/v1/otp` and `/auth/v1/verify` endpoints using the configured project URL and publishable key. The card remains disabled until both values point to the dedicated AZi VPN project.
 
 Before testing, enable email authentication in Supabase and configure the email template to include the six-digit `{{ .Token }}` code. Confirm the SMTP/email delivery settings for the project. The current Android implementation keeps the returned session in memory only; encrypted persistent token storage, refresh, sign-out, iOS parity, and end-to-end tests are still outstanding.
+
+
+## Android secure session storage
+
+The Android client stores the Supabase access and refresh tokens encrypted with AES-256-GCM. The AES key is generated and held by Android Keystore; only the IV and ciphertext are stored in private app preferences. On app launch the client decrypts the cached session and attempts a Supabase refresh-token exchange. Signing out clears the encrypted session. Android backup is disabled in the manifest so ciphertext is not restored without its device-bound Keystore key.
+
+This protects tokens at rest on the device; it does not replace TLS, server-side authorization, short-lived access tokens, or secure handling of credentials in backend services. A device compromise can still expose data while the app is running. The current session handling is Android-only; equivalent iOS Keychain storage and end-to-end device testing remain outstanding.
