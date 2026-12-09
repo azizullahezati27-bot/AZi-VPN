@@ -28,7 +28,8 @@ struct AZiAuthSession: Codable {
         refreshToken = try container.decode(String.self, forKey: .refreshToken)
         if let directEmail = try container.decodeIfPresent(String.self, forKey: .email) {
             email = directEmail
-        } else if let user = try container.nestedContainer(keyedBy: UserKeys.self, forKey: .user) as KeyedDecodingContainer<UserKeys>? {
+        } else if container.contains(.user),
+                  let user = try? container.nestedContainer(keyedBy: UserKeys.self, forKey: .user) {
             email = try user.decodeIfPresent(String.self, forKey: .email) ?? ""
         } else {
             email = ""
