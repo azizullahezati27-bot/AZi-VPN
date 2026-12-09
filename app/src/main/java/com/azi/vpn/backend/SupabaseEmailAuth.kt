@@ -52,6 +52,21 @@ object SupabaseEmailAuth {
         return AziAuthSession(accessToken, refreshToken, userEmail)
     }
 
+    fun refreshSession(refreshToken: String, email: String): AziAuthSession {
+        require(SupabaseClientConfig.isConfigured) {
+            "AZi VPN backend is not configured yet."
+        }
+        require(refreshToken.isNotBlank()) { "The saved refresh token is missing." }
+        val body = JSONObject().put("refresh_token", refreshToken)
+        val response = request("/auth/v1/token?grant_type=refresh_token", body)
+        val access = response.optString("access_token")
+        val refresh = response.optString("refresh_token").ifBlank { refreshToken }
+        require(access.isNotBlank()) { "The server could not refresh this login session." }
+        val userEmail = response.optJSONObject("user")?.optString("email")
+            ?.takeIf { it.isNotBlank() } ?: email
+        return AziAuthSession(access, refresh, userEmail)
+    }
+
     private fun request(path: String, body: JSONObject): JSONObject {
         val endpoint = URL(SupabaseClientConfig.projectUrl + path)
         val connection = (endpoint.openConnection() as HttpURLConnection).apply {
