@@ -5,13 +5,13 @@ import android.os.Looper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,32 +23,60 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.azi.vpn.backend.AziAuthSession
+import com.azi.vpn.backend.SecureSessionStore
 import com.azi.vpn.backend.SupabaseClientConfig
 import com.azi.vpn.backend.SupabaseEmailAuth
 import java.util.concurrent.Executors
 
 @Composable
 fun EmailAuthCard() {
+    val context = LocalContext.current
+    val store = remember(context) { SecureSessionStore(context) }
+    val executor = remember { Executors.newSingleThreadExecutor() }
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+
     var email by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var codeSent by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf(SupabaseClientConfig.statusMessage()) }
-    var signedInEmail by remember { mutableStateOf<String?>(null) }
     var session by remember { mutableStateOf<AziAuthSession?>(null) }
-    val executor = remember { Executors.newSingleThreadExecutor() }
-    val mainHandler = remember { Handler(Looper.getMainLooper()) }
 
     DisposableEffect(Unit) {
+        executor.execute {
+            val cached = store.load()
+            if (cached != null) {
+                mainHandler.post {
+                    session = cached
+                    email = cached.email
+                    status = "نشست رمزگذاری‌شده از دستگاه بازیابی شد؛ در حال تازه‌سازی..."
+                    busy = true
+                }
+                try {
+                    val refreshed = SupabaseEmailAuth.refreshSession(cached.refreshToken, cached.email)
+                    store.save(refreshed)
+                    mainHandler.post {
+                        session = refreshed
+                        busy = false
+                        status = "نشست امن بازیابی و تازه‌سازی شد."
+                    }
+                } catch (error: Exception) {
+                    mainHandler.post {
+                        busy = false
+                        status = "نشست رمزگذاری‌شده موجود است، اما تازه‌سازی آنلاین انجام نشد. اتصال شبکه و تنظیمات حساب را بررسی کنید."
+                    }
+                }
+            }
+        }
         onDispose { executor.shutdown() }
     }
 
-    fun runAuth(action: () -> Unit, success: () -> Unit) {
+    fun runAuth(action: () -> Unit, onSuccess: () -> Unit) {
         busy = true
         status = "در حال ارتباط با سرویس حساب..."
         executor.execute {
@@ -56,12 +84,12 @@ fun EmailAuthCard() {
                 action()
                 mainHandler.post {
                     busy = false
-                    success()
+                    onSuccess()
                 }
             } catch (error: Exception) {
                 mainHandler.post {
                     busy = false
-                    status = error.message ?: "ارتباط با سرویس حساب انجام نشد."
+                    status = error.message ?: "عملیات ورود انجام نشد."
                 }
             }
         }
@@ -77,13 +105,28 @@ fun EmailAuthCard() {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text("حساب مشترک AZi", color = Color(0xFFE5ECF4), fontSize = 18.sp)
-            if (signedInEmail != null) {
-                Text("ایمیل تأییدشده: $signedInEmail", color = Color(0xFF91D9B2))
+            if (session != null) {
+                Text("ایمیل تأییدشده: ${session!!.email}", color = Color(0xFF91D9B2))
                 Text(
-                    "نشست ورود فعلاً فقط در حافظه همین اجرای برنامه است؛ ذخیره امن و بازیابی نشست هنوز تکمیل نشده.",
+                    "توکن نشست به‌صورت رمزگذاری‌شده روی همین دستگاه ذخیره شده است.",
                     color = Color(0xFFB7C3D0),
                     fontSize = 12.sp
                 )
+                OutlinedButton(
+                    onClick = {
+                        runAuth(
+                            action = { store.clear() },
+                            onSuccess = {
+                                session = null
+                                email = ""
+                                code = ""
+                                codeSent = false
+                                status = "از حساب خارج شدید و نشست ذخیره‌شده پاک شد."
+                            }
+                        )
+                    },
+                    enabled = !busy
+                ) { Text("خروج امن از حساب") }
             } else {
                 OutlinedTextField(
                     value = email,
@@ -109,7 +152,7 @@ fun EmailAuthCard() {
                         onClick = {
                             runAuth(
                                 action = { SupabaseEmailAuth.requestEmailCode(email) },
-                                success = {
+                                onSuccess = {
                                     codeSent = true
                                     status = "کد تأیید به ایمیل فرستاده شد."
                                 }
@@ -124,11 +167,11 @@ fun EmailAuthCard() {
                                 runAuth(
                                     action = {
                                         val verified = SupabaseEmailAuth.verifyEmailCode(email, code)
+                                        store.save(verified)
                                         mainHandler.post { session = verified }
                                     },
-                                    success = {
-                                        signedInEmail = session?.email
-                                        status = "ورود ایمیل تأیید شد."
+                                    onSuccess = {
+                                        status = "ورود تأیید شد و نشست به‌صورت امن ذخیره گردید."
                                     }
                                 )
                             },
