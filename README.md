@@ -30,3 +30,8 @@ See [the shared-account and iOS delivery specification](docs/SHARED-ACCOUNT-ANDR
 3. Provision authorized WireGuard gateways and secure upstream internet capacity.
 4. Implement iOS Network Extension, signing, and physical-device tests.
 5. Complete billing, privacy, support, and legal checks before public release.
+
+## Separate platform and gateway folders
+- `server/wireguard/`: standalone WireGuard gateway deployment configuration and setup notes.
+- `ios/`: isolated iOS Network Extension implementation requirements and delivery gates.
+- `.gitignore`: prevents local VPN secrets and generated peer configurations from being committed.
