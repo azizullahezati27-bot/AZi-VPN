@@ -2,7 +2,15 @@
 
 The iOS client belongs to this AZi-VPN repository and shares the AZi VPN account and subscription service with Android. It must not be placed inside the AZi Wish or messenger projects.
 
-## Native implementation
+## Source scaffold added
+
+- `AZiVPNApp/AZiVPNApp.swift`: SwiftUI application entry point.
+- `AZiVPNApp/ContentView.swift`: initial AZi VPN home screen and plan descriptions.
+- `PacketTunnel/PacketTunnelProvider.swift`: Network Extension lifecycle scaffold.
+
+The Connect control is deliberately disabled. The Packet Tunnel provider returns an explicit not-configured error. This prevents the interface from pretending that a working VPN tunnel exists.
+
+## Native implementation requirements
 
 - Swift and SwiftUI for the application interface.
 - Apple Network Extension with a Packet Tunnel Provider for VPN lifecycle.
@@ -15,8 +23,11 @@ The iOS client belongs to this AZi-VPN repository and shares the AZi VPN account
 - An Apple Developer account controlled by the app owner or responsible adult.
 - Network Extension capability and provisioning profile approval.
 - Signing certificates and an App ID configured for the packet tunnel extension.
+- An Xcode project with the app and packet-tunnel targets and correct entitlements.
 - Physical-device testing, TestFlight validation, privacy disclosures, and App Store review.
 
 ## Status
 
-This folder documents the isolated iOS implementation target. The iOS app and Packet Tunnel extension have not yet been implemented or signed. The Android client and iOS client will use the same backend identity and entitlement API, but each platform must follow its own store billing and platform rules.
+The Swift source scaffold is committed, but an Xcode project, WireGuard engine integration, signing, and device tests are not complete. This is not yet a buildable or installable iOS app. The Android client and iOS client will use the same backend identity and entitlement API, but each platform must follow its own store billing and platform rules.
+
+No live VPN server, production subscription service, or operational internet capacity is provisioned.
