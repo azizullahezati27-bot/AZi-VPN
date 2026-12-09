@@ -1,0 +1,89 @@
+name: Backend Schema CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/database/**'
+      - '.github/workflows/backend-schema-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/database/**'
+      - '.github/workflows/backend-schema-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-schema:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: azi_vpn_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d azi_vpn_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Bootstrap Supabase auth test objects
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d azi_vpn_test -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon nologin;
+          create role authenticated nologin;
+          create role service_role nologin bypassrls;
+          create schema auth;
+          create table auth.users (id uuid primary key);
+          create function auth.uid() returns uuid
+          language sql stable
+          as $$
+            select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+          $$;
+          insert into auth.users (id) values
+            ('11111111-1111-4111-8111-111111111111'),
+            ('22222222-2222-4222-8222-222222222222');
+          SQL
+      - name: Apply backend schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d azi_vpn_test -v ON_ERROR_STOP=1 -f backend/database/schema.sql
+      - name: Verify seed data, row isolation, and restricted writes
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d azi_vpn_test -v ON_ERROR_STOP=1 <<'SQL'
+          do $$
+          begin
+            if (select count(*) from public.vpn_plans) <> 3 then
+              raise exception 'Expected exactly three AZi VPN plans';
+            end if;
+          end $$;
+
+          set role authenticated;
+          set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+          insert into public.vpn_devices (user_id, platform, device_name, wireguard_public_key)
+          values ('11111111-1111-4111-8111-111111111111', 'android', 'CI test device', 'ci-public-key-user-one');
+
+          set request.jwt.claim.sub = '22222222-2222-4222-8222-222222222222';
+          do $$
+          begin
+            if (select count(*) from public.vpn_devices) <> 0 then
+              raise exception 'RLS allowed one user to read another user device';
+            end if;
+          end $$;
+          reset role;
+          SQL
