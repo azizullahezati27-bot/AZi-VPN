@@ -44,3 +44,10 @@ Payment provider webhooks must update subscription state only after signature ve
 ## Deployment status
 
 The SQL schema is committed as source code, but it has not been applied to a database. No dedicated AZi VPN Supabase project has been confirmed, and no production auth, email sender, billing, gateway, or provisioning secrets have been configured. A real VPN connection is not available until those systems are provisioned and tested.
+
+
+## Android email OTP client status
+
+The Android app now contains a Supabase Auth email one-time-code client and a sign-in card. It calls the Supabase Auth `/auth/v1/otp` and `/auth/v1/verify` endpoints using the configured project URL and publishable key. The card remains disabled until both values point to the dedicated AZi VPN project.
+
+Before testing, enable email authentication in Supabase and configure the email template to include the six-digit `{{ .Token }}` code. Confirm the SMTP/email delivery settings for the project. The current Android implementation keeps the returned session in memory only; encrypted persistent token storage, refresh, sign-out, iOS parity, and end-to-end tests are still outstanding.
