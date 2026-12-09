@@ -1,0 +1,19 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.mobileprovision
+
+# Generated WireGuard server and peer configuration
+server/wireguard/config/
+*.conf
+
+# Local IDE/build output
+.gradle/
+.idea/
+local.properties
+**/build/
+.DS_Store
