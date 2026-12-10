@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="AZi VPN Technology Hub: carefully sourced free AI credits, cloud trials, software offers, privacy education and legitimate VPN resources.">
+  <title>Free Technology Hub | AZi VPN</title>
+  <style>
+    :root{color-scheme:dark;--bg:#080e19;--panel:#111c2d;--panel2:#16243a;--line:#26364d;--text:#eef4ff;--muted:#a5b4c9;--accent:#63d7c6;--blue:#82aaff;--warning:#f5c56b}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -10%,#17344a 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    a{color:var(--accent)}.wrap{width:min(1120px,calc(100% - 32px));margin:auto}
+    header{padding:26px 0 18px;border-bottom:1px solid var(--line)}.top{display:flex;justify-content:space-between;align-items:center;gap:16px}.brand{font-weight:800;letter-spacing:.04em}.brand span{color:var(--accent)}.status{font-size:.78rem;color:var(--muted);border:1px solid var(--line);padding:6px 10px;border-radius:99px}
+    .hero{padding:58px 0 38px;max-width:760px}.eyebrow{color:var(--accent);font-size:.78rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}.hero h1{font-size:clamp(2.3rem,7vw,4.7rem);line-height:1.04;letter-spacing:-.045em;margin:12px 0 18px}.hero p{color:var(--muted);font-size:1.08rem;max-width:660px}
+    .notice{border:1px solid #66522b;background:#241f16;color:#f6dfae;padding:13px 16px;border-radius:14px;font-size:.9rem;margin:22px 0 34px}
+    .tools{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}.tools input{flex:1;min-width:210px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px;color:var(--text);font:inherit}.filters{display:flex;gap:8px;flex-wrap:wrap}.filters button{background:var(--panel);color:var(--muted);border:1px solid var(--line);padding:9px 13px;border-radius:99px;font:inherit;cursor:pointer}.filters button[aria-pressed=true]{background:#173a3c;color:var(--accent);border-color:#347b76}
+    .section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:34px 0 14px}.section-head h2{margin:0;font-size:1.35rem}.section-head small{color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:18px;min-height:190px}.card .tag{font-size:.72rem;color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.1em}.card h3{margin:9px 0 8px;font-size:1.08rem}.card p{color:var(--muted);font-size:.92rem;margin:0}.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;color:var(--muted);font-size:.78rem}.empty{grid-column:1/-1;border:1px dashed #40516a;border-radius:18px;padding:26px;text-align:center;color:var(--muted)}
+    .guide{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:16px 0 50px}.guide article{border-top:2px solid var(--accent);padding:14px 4px}.guide h3{margin:0 0 6px;font-size:1rem}.guide p{margin:0;color:var(--muted);font-size:.9rem}
+    footer{border-top:1px solid var(--line);padding:24px 0 36px;color:var(--muted);font-size:.84rem}footer p{max-width:800px}
+    @media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.guide{grid-template-columns:1fr}.hero{padding-top:42px}}
+    @media(max-width:480px){.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.status{align-self:flex-start}}
+  </style>
+</head>
+<body>
+  <header><div class="wrap top"><div class="brand">AZi <span>VPN</span> / TECHNOLOGY HUB</div><div class="status">Independent resource directory · No brand affiliation</div></div></header>
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">Useful tools. Clear conditions. Safer choices.</div>
+      <h1>Free technology,<br>without the guesswork.</h1>
+      <p>Explore free AI credits, cloud and VPS tiers, software promotions, privacy guidance and legitimate VPN resources. Every offer must link to its official source and show when it was checked.</p>
+    </section>
+    <div class="notice"><strong>Transparency first:</strong> This directory is being prepared. No offer is marked as currently verified until an editor checks its official terms, availability, eligibility and expiry date. “Free” trials may require a payment method or renew automatically.</div>
+    <section aria-label="Browse offers">
+      <div class="tools"><input id="search" type="search" placeholder="Search resources…" aria-label="Search resources"></div>
+      <div class="filters" id="filters" aria-label="Filter by category">
+        <button type="button" data-category="all" aria-pressed="true">All</button>
+        <button type="button" data-category="ai">AI credits</button>
+        <button type="button" data-category="cloud">Cloud & VPS</button>
+        <button type="button" data-category="software">Software</button>
+        <button type="button" data-category="vpn">Free VPNs</button>
+        <button type="button" data-category="privacy">Privacy tips</button>
+      </div>
+      <div class="section-head"><h2>Latest opportunities</h2><small id="count" aria-live="polite">0 verified listings</small></div>
+      <div class="grid" id="listings">
+        <div class="empty">No verified offers have been published yet. Check back after official-source review.</div>
+      </div>
+    </section>
+    <section>
+      <div class="section-head"><h2>How AZi checks an offer</h2><small>Editorial standard</small></div>
+      <div class="guide">
+        <article><h3>1. Official source</h3><p>Use the provider’s own offer, pricing or terms page. No shortened or suspicious claim links.</p></article>
+        <article><h3>2. Conditions & expiry</h3><p>Record eligibility, region limits, payment requirements, renewal terms and the stated end date.</p></article>
+        <article><h3>3. Re-check before claiming</h3><p>Show the last-checked date. Offers are removed or marked expired when their terms change.</p></article>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap"><strong>AZi VPN Technology Hub</strong><p>AZi is not affiliated with providers mentioned in this directory. Availability, pricing and terms can change. Always review the provider’s official terms before signing up. Never share passwords, recovery codes or payment details through an unsolicited message. This information directory is separate from the AZi VPN connection service.</p></div></footer>
+  <script>
+    // Add only manually reviewed entries. Never label an offer verified without an official-source check.
+    const offers = [];
+    const labels = {ai:"AI credits",cloud:"Cloud & VPS",software:"Software",vpn:"Free VPNs",privacy:"Privacy tips"};
+    let category = "all";
+    const list = document.getElementById("listings");
+    const search = document.getElementById("search");
+    function render(){
+      const q = search.value.trim().toLowerCase();
+      const shown = offers.filter(x => (category==="all" || x.category===category) && (x.title+" "+x.summary+" "+labels[x.category]).toLowerCase().includes(q));
+      document.getElementById("count").textContent = shown.length+" verified listings";
+      list.replaceChildren();
+      if(!shown.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No verified listings match this view yet.";list.append(empty);return;}
+      for(const item of shown){
+        const card=document.createElement("article");card.className="card";
+        const tag=document.createElement("div");tag.className="tag";tag.textContent=labels[item.category]||"Resource";
+        const title=document.createElement("h3");title.textContent=item.title;
+        const summary=document.createElement("p");summary.textContent=item.summary;
+        const meta=document.createElement("div");meta.className="meta";meta.textContent="Checked: "+item.checked+" · Expires: "+(item.expires||"Not stated");
+        const link=document.createElement("a");link.href=item.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Official source";
+        card.append(tag,title,summary,meta,link);list.append(card);
+      }
+    }
+    document.getElementById("filters").addEventListener("click",e=>{
+      const btn=e.target.closest("button[data-category]");if(!btn)return;
+      category=btn.dataset.category;
+      document.querySelectorAll("#filters button").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
+      render();
+    });
+    search.addEventListener("input",render);
+    render();
+  </script>
+</body>
+</html>
