@@ -1,0 +1,40 @@
+name: Deploy AZi VPN Technology Hub
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/free-tech-hub/**"
+      - ".github/workflows/free-tech-hub-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "azi-vpn-technology-hub-pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Technology Hub
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/free-tech-hub
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
