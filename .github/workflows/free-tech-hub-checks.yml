@@ -1,0 +1,27 @@
+name: Technology Hub checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/free-tech-hub/**"
+      - "scripts/validate_technology_hub.py"
+      - ".github/workflows/free-tech-hub-checks.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/free-tech-hub/**"
+      - "scripts/validate_technology_hub.py"
+      - ".github/workflows/free-tech-hub-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate Technology Hub page
+        run: python3 scripts/validate_technology_hub.py
